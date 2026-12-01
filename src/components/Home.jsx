@@ -5,8 +5,19 @@ import Navbar from './Navbar'
 import ArchitecturePreview from './Architecture_preview'
 import Footer from './Footer'
 
+const DRAFT_KEY = 'cloudsketch:draft'
+
 const Home = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+
+  const handleStartNewArchitecture = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY)
+    } catch {
+      // ignore storage errors
+    }
+    setIsDropdownOpen(false)
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -48,7 +59,7 @@ const Home = () => {
                 <div className="absolute left-1/2 z-50 mt-2 w-60 -translate-x-1/2 overflow-hidden rounded-lg border border-gray-200 bg-white py-2 text-left shadow-xl">
                   <Link
                     to="/architecture"
-                    onClick={() => setIsDropdownOpen(false)}
+                    onClick={handleStartNewArchitecture}
                     className="block px-4 py-3 transition-colors hover:bg-gray-100"
                   >
                     <span className="block text-sm font-semibold text-gray-900">
