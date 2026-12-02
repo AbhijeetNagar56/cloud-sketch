@@ -34,7 +34,46 @@ import {
   ArrowLeft,
   Save
 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import {
+  _React,
+  NextjsIcon,
+  _Vue,
+  AngularIcon,
+  SvelteIcon,
+  Python,
+  Nodejs,
+  Go,
+  Java,
+  Rust,
+  Dotnet,
+  Postgresql,
+  MysqlIcon,
+  MongodbIcon,
+  AwsDynamodb,
+  SqliteIcon,
+  AwsS3,
+  GoogleCloud,
+  MicrosoftAzure,
+  Nginx,
+  AwsElb,
+  RedisIcon,
+  Memcached,
+  RabbitmqIcon,
+  KafkaIcon,
+  AwsSqs,
+  AwsCloudfront,
+  CloudflareIcon,
+  Fastly,
+  Akamai,
+  AwsApiGateway,
+  KongIcon,
+  Auth0Icon,
+  AwsCognito,
+  FirebaseIcon,
+} from '@dev.icons/react';
+import haproxySvg from 'devicon/icons/haproxy/haproxy-original.svg';
+import traefikSvg from 'devicon/icons/traefikproxy/traefikproxy-original.svg';
+import { useNavigate, useSearchParams } from 'react-router';
 
 
 const CATALOG = {
@@ -48,6 +87,53 @@ const CATALOG = {
   cdn: { label: 'CDN', icon: Globe, color: '#0d9488', options: ['CloudFront', 'Cloudflare', 'Fastly', 'Akamai'] },
   gateway: { label: 'API Gateway', icon: Shield, color: '#4f46e5', options: ['AWS API Gateway', 'Kong', 'Apigee', 'Azure APIM'] },
   auth: { label: 'Auth Service', icon: Lock, color: '#dc2626', options: ['Auth0', 'AWS Cognito', 'Firebase Auth', 'Keycloak'] },
+};
+
+const svgIcon = (src, alt) =>
+  function SvgTechIcon({ size = 20 }) {
+    return <img src={src} alt={alt} width={size} height={size} className="h-5 w-5 object-contain" />;
+  };
+
+const TECH_ICONS = {
+  React: _React,
+  'Next.js': NextjsIcon,
+  Vue: _Vue,
+  Angular: AngularIcon,
+  Svelte: SvelteIcon,
+  Python,
+  'Node.js': Nodejs,
+  Go,
+  Java,
+  Rust,
+  '.NET': Dotnet,
+  PostgreSQL: Postgresql,
+  MySQL: MysqlIcon,
+  MongoDB: MongodbIcon,
+  DynamoDB: AwsDynamodb,
+  SQLite: SqliteIcon,
+  'AWS S3': AwsS3,
+  'Google Cloud Storage': GoogleCloud,
+  'Azure Blob': MicrosoftAzure,
+  NGINX: Nginx,
+  'AWS ALB': AwsElb,
+  HAProxy: svgIcon(haproxySvg, 'HAProxy'),
+  Traefik: svgIcon(traefikSvg, 'Traefik'),
+  Redis: RedisIcon,
+  Memcached,
+  RabbitMQ: RabbitmqIcon,
+  Kafka: KafkaIcon,
+  'AWS SQS': AwsSqs,
+  'Google Pub/Sub': GoogleCloud,
+  CloudFront: AwsCloudfront,
+  Cloudflare: CloudflareIcon,
+  Fastly,
+  Akamai,
+  'AWS API Gateway': AwsApiGateway,
+  Kong: KongIcon,
+  'Azure APIM': MicrosoftAzure,
+  Auth0: Auth0Icon,
+  'AWS Cognito': AwsCognito,
+  'Firebase Auth': FirebaseIcon,
 };
 
 const DRAG_TYPE = 'application/cloudsketch';
@@ -64,6 +150,7 @@ const btn =
 const btnPrimary = `${btn} border-blue-600 bg-blue-600 text-white hover:bg-blue-700`;
 const btnGhost = `${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100`;
 const iconBox = 'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[color:var(--c)]';
+const techIconBox = 'grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white';
 
 const STORE_KEY = 'cloudsketch:projects'; 
 const DRAFT_KEY = 'cloudsketch:draft'; 
@@ -111,6 +198,7 @@ function ServiceNode({ id, data, selected }) {
   const { setNodes } = useReactFlow();
   const meta = CATALOG[data.kind];
   const Icon = meta.icon;
+  const TechIcon = TECH_ICONS[data.option];
 
   const update = (patch) =>
     setNodes((nds) => nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, ...patch } } : n)));
@@ -132,8 +220,8 @@ function ServiceNode({ id, data, selected }) {
         />
       ))}
       <div className="flex items-center gap-2">
-        <span className={iconBox}>
-          <Icon size={16} color="#fff" />
+        <span className={TechIcon ? techIconBox : iconBox}>
+          {TechIcon ? <TechIcon size={20} /> : <Icon size={16} color="#fff" />}
         </span>
         <input
           className="nodrag w-[116px] rounded-md border border-transparent bg-transparent px-1 py-[3px] text-[13px] font-semibold text-slate-900 hover:border-slate-300 hover:bg-white focus:border-slate-300 focus:bg-white focus:outline-none"
@@ -237,6 +325,7 @@ function Canvas() {
   const nextId = useRef(100);
   const rf = useReactFlow();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   // Project state
   const [projects, setProjects] = useState([]);
@@ -269,7 +358,17 @@ function Canvas() {
   );
 
   useEffect(() => {
-    setProjects(readStore(STORE_KEY, []));
+    const storedProjects = readStore(STORE_KEY, []);
+    setProjects(storedProjects);
+    const projectParam = searchParams.get('project');
+    if (projectParam) {
+      const found = storedProjects.find((p) => p.id === projectParam);
+      if (found) {
+        loadDiagram({ nodes: found.nodes, edges: found.edges, name: found.name, id: found.id });
+        setReady(true);
+        return;
+      }
+    }
     const d = readStore(DRAFT_KEY, null);
     if (d && Array.isArray(d.nodes)) {
       setNodes(d.nodes);
